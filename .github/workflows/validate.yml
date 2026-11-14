@@ -8,3 +8,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/validate.sh
+      - run: |
+          bash scripts/build.sh --help
+          if bash scripts/build.sh --invalid; then
+            echo 'Opção inválida foi aceita' >&2
+            exit 1
+          fi
