@@ -8,7 +8,15 @@ for path in README.md config/bootstrap config/binary config/chroot config/packag
   [[ -s "$path" ]] || report "Arquivo ausente/vazio: $path"
 done
 for path in scripts/*.sh; do bash -n "$path" || report "Bash inválido: $path"; done
-for path in config/hooks/{live,normal}/*.hook.chroot; do sh -n "$path" || report "Hook inválido: $path"; done
+for path in config/hooks/{live,normal}/*.hook.chroot; do
+  # live-build stores many stock hooks as symlinks into /usr/share/live-build.
+  # Their targets may be absent on the CI runner before live-build is installed.
+  if [[ -L "$path" ]]; then
+    [[ -n "$(readlink "$path")" ]] || report "Symlink sem destino: $path"
+    continue
+  fi
+  sh -n "$path" || report "Hook inválido: $path"
+done
 if [[ -f config/package-lists/live.list.chroot ]]; then
   duplicates="$(grep -vE '^[[:space:]]*(#|$)' config/package-lists/live.list.chroot | sort | uniq -d)"
   [[ -z "$duplicates" ]] || report "Pacotes duplicados: $duplicates"
